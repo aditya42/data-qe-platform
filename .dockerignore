@@ -1,0 +1,6 @@
+*
+!requirements*.txt
+!qe/
+!examples/
+!dashboard.html
+**/__pycache__/

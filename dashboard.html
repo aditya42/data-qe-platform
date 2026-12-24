@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settlement quality · Data QE</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:4vw;background:#f2f5f6;color:#132c37;font:16px/1.5 system-ui}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c7d4d8;padding-bottom:18px;letter-spacing:.1em}a{color:#006b63}
+h1{font-size:clamp(30px,5vw,52px);letter-spacing:-.05em;margin:32px 0 4px}p{margin:6px 0 16px}main{display:grid;grid-template-columns: 4fr 5fr;gap:20px;margin-top:28px}
+section{background:white;padding:22px;border:1px solid #d8e2e6;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+textarea{width:100%;height:480px;padding:18px;border:0;border-radius:8px;background:#122d39;color:#cdf1e7;font:14px/1.5 monospace;margin-top:16px}
+button,select{padding:11px 14px;border-radius:7px;font:inherit;border:1px solid #cedade;background:white}button{background:#006b63;color:white;cursor:pointer}
+article{border-top:1px solid #d9e5e5;padding:14px 0}h2,h3{margin:0 0 8px}h3{font-size:17px}small{color:#506b76}
+.FAIL{color:#b33922}.PASS{color:#007768}@media(max-width:760px){main{display:block}textarea{height:250px}}
+</style>
+<header><b>DATA QE &nbsp; / &nbsp; 01</b><a href="/docs">API reference ↗</a></header>
+<h1>Settlement quality</h1><p>Reconcile payments and refunds against the ledger. Edit a snapshot to test a rule.</p>
+<main><section><nav><select id="sample" aria-label="Example"><option value="incident">Posting incident</option><option value="valid">Balanced ledger</option><option value="over_refund">Excess refund</option></select><button id="run">Validate →</button></nav>
+<textarea id="input" aria-label="Snapshot JSON" spellcheck="false"></textarea></section>
+<section id="result" aria-live="polite"></section></main>
+<script>
+const $=id=>document.getElementById(id), out=$('result')
+function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+async function validate(){
+ out.textContent='Checking…';$('run').disabled=true
+ try{
+ const body=JSON.stringify(JSON.parse($('input').value))
+ const res=await fetch('/validate',{method:'POST',headers:{'Content-Type':'application/json'},body})
+ const data=await res.json();out.replaceChildren()
+ if(!res.ok)throw Error(JSON.stringify(data.detail))
+ add(out,'h2',data.status+' · '+data.issues.length+' findings').className=data.status
+ add(out,'p','Investigation mode · '+data.mode)
+ for(const [rule,v] of Object.entries(data.investigation)){
+ const a=add(out,'article','')
+ add(a,'h3',rule.replaceAll('_',' ').toUpperCase()+' · '+data.counts[rule])
+ for(const i of data.issues.filter(i=>i.rule===rule).slice(0,10))add(a,'div',i.key+' — '+i.detail)
+ if(data.counts[rule]>10)add(a,'small','First 10 shown')
+ add(a,'p',v.next_check)
+ if(Object.keys(v.events).length)add(a,'small','Events · '+Object.keys(v.events).join(', '))
+ for(const cause of v.prior)add(a,'p','Prior case · '+cause)
+ if(v.hypothesis)add(a,'p','AI hypothesis · '+v.hypothesis)
+ }
+ }catch(e){out.textContent='Validation error · '+e.message}finally{$('run').disabled=false}
+}
+async function load(){const r=await fetch('/examples/'+$('sample').value);$('input').value=JSON.stringify(await r.json(),null,2);await validate()}
+$('sample').onchange=load;$('run').onclick=validate;$('input').oninput=()=>out.textContent='Snapshot changed. Validate again.';load()
+</script></html>

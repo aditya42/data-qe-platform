@@ -1,0 +1,60 @@
+{
+  "as_of": "2026-01-10T10:30:00Z",
+  "accounts": [
+    "a1"
+  ],
+  "transactions": [
+    {
+      "id": "p1",
+      "account": "a1",
+      "currency": "USD",
+      "cents": 1000,
+      "kind": "payment",
+      "time": "2026-01-10T10:00:00Z"
+    },
+    {
+      "id": "r1",
+      "account": "a1",
+      "currency": "USD",
+      "cents": 600,
+      "kind": "refund",
+      "time": "2026-01-10T10:10:00Z",
+      "parent": "p1"
+    },
+    {
+      "id": "r2",
+      "account": "a1",
+      "currency": "USD",
+      "cents": 401,
+      "kind": "refund",
+      "time": "2026-01-10T10:10:00Z",
+      "parent": "p1"
+    }
+  ],
+  "ledger": [
+    {
+      "id": "p1",
+      "account": "a1",
+      "currency": "USD",
+      "cents": 1500,
+      "kind": "payment"
+    },
+    {
+      "id": "r1",
+      "account": "a1",
+      "currency": "USD",
+      "cents": 600,
+      "kind": "refund",
+      "parent": "p1"
+    }
+  ],
+  "logs": {
+    "p1": [
+      "mapping_error"
+    ],
+    "r2": [
+      "timeout",
+      "consumer_lag"
+    ]
+  }
+}
